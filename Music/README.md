@@ -55,6 +55,10 @@
 
 第一次点击“开始麦克风检测”时，浏览器会询问是否允许访问麦克风。选择“允许”。建议使用最新版 Edge 或 Chrome。
 
+### 2.4 安装带 Logo 的桌面快捷方式
+
+双击 `install-shortcut.bat`，脚本会在 Windows 桌面创建 `HHC Music - Pitch Practice` 快捷方式。快捷方式使用项目专属 Logo，并直接启动本地服务器和应用页面。
+
 ## 3. 使用方法
 
 ### 3.1 使用内置示范曲
@@ -125,6 +129,13 @@
     Music/
     ├─ index.html        页面结构
     ├─ styles.css        界面样式
+    ├─ manifest.webmanifest 浏览器/PWA 应用名称与图标
+    ├─ assets/
+    │  ├─ logo-master.png 高分辨率 Logo 主图
+    │  ├─ logo-512.png    网页应用图标
+    │  ├─ logo-192.png    网页应用图标
+    │  ├─ logo-64.png     页面品牌图标
+    │  └─ hhc-music.ico   Windows 与浏览器图标
     ├─ pitch-engine.js        可独立测试的 YIN 类音高检测核心
     ├─ practice-engine.js     逐字标注校验和评分核心
     ├─ song-library.js        内置原创示范曲与歌曲入口
@@ -134,8 +145,10 @@
 ### 5.2 启动文件
 
     Music/
-    ├─ start.bat    Windows 双击入口
-    └─ start.ps1    零依赖本地静态服务器
+    ├─ start.bat             Windows 双击入口
+    ├─ start.ps1             零依赖本地静态服务器
+    ├─ install-shortcut.bat  桌面快捷方式安装入口
+    └─ create-shortcut.ps1   创建带 Logo 的 Windows 快捷方式
 
 ## 6. 技术说明
 
@@ -150,6 +163,10 @@
 ### 6.3 隐私边界
 
 应用没有后端服务，也不会上传麦克风或音频文件。刷新或关闭页面后，未导出的分析数据会消失。
+
+### 6.4 品牌与 Logo
+
+Logo 使用音符、声音波形和播放指针组合，主色与应用界面保持一致。网页标签、可安装网页应用、页面品牌区和 Windows 桌面快捷方式共用同一套图标资源。
 
 ## 7. 后续计划
 

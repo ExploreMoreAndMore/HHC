@@ -19,6 +19,8 @@ HHC 是用于保存个人软件、实验项目与相关文档的代码仓库。
     └─ Music/
        ├─ index.html
        ├─ styles.css
+       ├─ manifest.webmanifest
+       ├─ assets/
        ├─ pitch-engine.js
        ├─ practice-engine.js
        ├─ song-library.js
@@ -26,6 +28,8 @@ HHC 是用于保存个人软件、实验项目与相关文档的代码仓库。
        ├─ song-chart-template.json
        ├─ start.bat
        ├─ start.ps1
+       ├─ install-shortcut.bat
+       ├─ create-shortcut.ps1
        └─ README.md
 
 ### 2.2 使用方式

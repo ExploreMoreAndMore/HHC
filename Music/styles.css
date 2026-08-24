@@ -63,12 +63,18 @@ input[type="number"] { -webkit-tap-highlight-color: transparent; }
   place-items: center;
   width: 52px;
   height: 52px;
-  border: 1px solid rgba(40, 226, 193, 0.42);
+  border: 1px solid rgba(40, 226, 193, 0.3);
   border-radius: 16px;
-  color: var(--teal);
-  background: linear-gradient(145deg, rgba(40, 226, 193, 0.15), rgba(85, 191, 255, 0.06));
-  box-shadow: inset 0 0 20px rgba(40, 226, 193, 0.08);
-  font-size: 29px;
+  overflow: hidden;
+  background: #07162c;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), 0 0 24px rgba(40, 226, 193, 0.08);
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 h1, h2, h3, p { margin: 0; }
