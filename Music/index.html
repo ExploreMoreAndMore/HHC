@@ -40,6 +40,15 @@
                 切换歌曲
                 <select id="songSelect" aria-label="切换歌曲"></select>
               </label>
+              <label class="compact-field notation-field">
+                音高标注
+                <select id="notationSelect" aria-label="音高标注方式">
+                  <option value="both" selected>简谱＋字母</option>
+                  <option value="jianpu">仅简谱 1–7</option>
+                  <option value="note">仅字母 A–G</option>
+                </select>
+              </label>
+              <span class="notation-key" id="notationKey">1=C</span>
               <button class="button secondary" id="previewSongButton" type="button">预览轨道</button>
               <button class="button primary practice-start" id="startPracticeButton" type="button">
                 <span aria-hidden="true">●</span>3 秒后开始练唱
@@ -118,7 +127,7 @@
               <span><i class="legend-dot near"></i>65–84 接近</span>
               <span><i class="legend-dot off"></i>0–64 需练习</span>
             </div>
-            <p>商业歌曲不会随代码附带歌词或音频；请导入你合法拥有的文件。建议佩戴耳机，避免伴奏进入麦克风。</p>
+            <p>《泪桥》练习段根据你提供的简谱录入，不附带原曲音频；逐字时间为练习节拍，可继续校准。建议佩戴耳机。</p>
           </div>
         </section>
 
@@ -165,7 +174,10 @@
             </div>
 
             <div class="pitch-readout">
-              <div class="note-name" id="noteName">--</div>
+              <div class="note-identity">
+                <div class="note-name" id="noteName">--</div>
+                <div class="note-alias" id="noteAlias">简谱与字母音名</div>
+              </div>
               <div class="frequency"><span id="frequencyValue">--</span> Hz</div>
             </div>
 

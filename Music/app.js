@@ -30,6 +30,8 @@
     exportButton: document.getElementById("exportButton"),
     emptyState: document.getElementById("emptyState"),
     songSelect: document.getElementById("songSelect"),
+    notationSelect: document.getElementById("notationSelect"),
+    notationKey: document.getElementById("notationKey"),
     previewSongButton: document.getElementById("previewSongButton"),
     startPracticeButton: document.getElementById("startPracticeButton"),
     stopPracticeButton: document.getElementById("stopPracticeButton"),
@@ -52,7 +54,8 @@
     overallScore: document.getElementById("overallScore"),
     activeCharacter: document.getElementById("activeCharacter"),
     targetNote: document.getElementById("targetNote"),
-    targetCents: document.getElementById("targetCents")
+    targetCents: document.getElementById("targetCents"),
+    noteAlias: document.getElementById("noteAlias")
   };
 
   var state = {
@@ -101,6 +104,30 @@
     return Boolean(song && song.syllables && song.syllables.length);
   }
 
+  function getNotationMode() {
+    return elements.notationSelect.value || "both";
+  }
+
+  function getTonicMidi(song) {
+    return practiceEngine.resolveTonicMidi(song || getSelectedSong());
+  }
+
+  function getKeyLabel(song) {
+    var selected = song || getSelectedSong();
+    if (selected && selected.keyLabel) { return selected.keyLabel; }
+    var tonicName = noteNameFromMidi(getTonicMidi(selected)).replace(/-?\d+$/, "");
+    return "1=" + tonicName;
+  }
+
+  function formatPitchLabel(midi, note, song, mode) {
+    return practiceEngine.formatPitch(
+      midi,
+      note,
+      getTonicMidi(song),
+      mode || getNotationMode()
+    );
+  }
+
   function renderSongOptions() {
     elements.songSelect.replaceChildren();
     state.songs.forEach(function (song) {
@@ -121,11 +148,16 @@
     elements.practiceSongTitle.textContent = song.title;
     elements.practiceSongArtist.textContent = song.artist;
     elements.practiceSongDescription.textContent = song.description || "逐字练唱歌曲";
-    elements.songAvailability.textContent = ready ? (asset ? "音频与标注已就绪" : "音高标注已就绪") : "等待逐字标注";
+    elements.songAvailability.textContent = ready
+      ? (asset ? "音频与标注已就绪" : (song.source === "user-provided-score" ? "内置简谱已就绪" : "音高标注已就绪"))
+      : "等待逐字标注";
     elements.songAvailability.dataset.state = ready ? "ready" : "missing";
     elements.startPracticeButton.disabled = !ready;
     elements.previewSongButton.disabled = !ready;
-    elements.songChartName.textContent = song.source === "user-import" ? "已导入：" + song.title : "用于《泪桥》等歌曲";
+    elements.songChartName.textContent = song.source === "user-import"
+      ? "已导入：" + song.title
+      : (song.source === "user-provided-score" ? "已内置：1=G 练习段" : "可导入 JSON 覆盖");
+    elements.notationKey.textContent = getKeyLabel(song);
 
     if (asset) {
       elements.practiceAudioPlayer.src = asset.url;
@@ -361,7 +393,7 @@
     if (activeIndex >= 0) {
       var active = song.syllables[activeIndex];
       elements.activeCharacter.textContent = active.char;
-      elements.targetNote.textContent = active.note;
+      elements.targetNote.textContent = formatPitchLabel(active.midi, active.note, song);
       if (state.currentPitch && state.currentPitch.practiceSyllableIndex === activeIndex) {
         var roundedCents = Math.round(state.currentPitch.targetCents);
         elements.targetCents.textContent = (roundedCents > 0 ? "+" : "") + roundedCents + " 音分";
@@ -414,7 +446,7 @@
         var character = document.createElement("strong");
         character.textContent = entry.item.char;
         var note = document.createElement("small");
-        note.textContent = entry.item.note;
+        note.textContent = formatPitchLabel(entry.item.midi, entry.item.note, song);
         var score = document.createElement("em");
         card.append(character, note, score);
         elements.syllableStrip.appendChild(card);
@@ -454,7 +486,7 @@
       return;
     }
 
-    var left = 56;
+    var left = getNotationMode() === "both" ? 78 : 62;
     var right = 22;
     var top = 42;
     var bottom = 28;
@@ -483,18 +515,21 @@
     for (var midi = minMidi; midi <= maxMidi; midi += 1) {
       var y = stageY(midi);
       var isC = midi % 12 === 0;
-      context.strokeStyle = isC ? "rgba(164, 199, 222, 0.22)" : "rgba(141, 175, 199, 0.08)";
-      context.lineWidth = isC ? 1 : 0.7;
+      var jianpu = practiceEngine.midiToJianpu(midi, getTonicMidi(song));
+      var showScaleLabel = getNotationMode() === "note" ? isC : (jianpu && !jianpu.accidental);
+      var isReferenceLine = getNotationMode() === "note" ? isC : (jianpu && jianpu.degree === 1 && !jianpu.accidental);
+      context.strokeStyle = isReferenceLine ? "rgba(164, 199, 222, 0.22)" : "rgba(141, 175, 199, 0.08)";
+      context.lineWidth = isReferenceLine ? 1 : 0.7;
       context.beginPath();
       context.moveTo(left, y);
       context.lineTo(width - right, y);
       context.stroke();
-      if (isC) {
+      if (showScaleLabel) {
         context.fillStyle = "#6f899d";
         context.font = "10px Segoe UI, sans-serif";
         context.textAlign = "right";
         context.textBaseline = "middle";
-        context.fillText(noteNameFromMidi(midi), left - 8, y);
+        context.fillText(formatPitchLabel(midi, noteNameFromMidi(midi), song), left - 8, y);
       }
     }
 
@@ -527,10 +562,13 @@
       context.strokeRect(x1, barY, barWidth, 24);
       if (barWidth >= 24) {
         context.fillStyle = "#eaffff";
-        context.font = "700 12px Microsoft YaHei, sans-serif";
+        context.font = "700 11px Microsoft YaHei, sans-serif";
         context.textAlign = "center";
         context.textBaseline = "middle";
-        context.fillText(syllable.char, x1 + barWidth / 2, barY + 12);
+        var barLabel = barWidth >= 42
+          ? syllable.char + " " + formatPitchLabel(syllable.midi, syllable.note, song, "jianpu")
+          : syllable.char;
+        context.fillText(barLabel, x1 + barWidth / 2, barY + 12);
       }
     });
 
@@ -809,7 +847,12 @@
   function updatePitchReadout(info) {
     var cents = Math.round(info.cents);
     var confidencePercent = Math.round(info.confidence * 100);
-    elements.noteName.textContent = info.note;
+    var mode = getNotationMode();
+    var jianpu = formatPitchLabel(info.midi, info.note, getSelectedSong(), "jianpu");
+    elements.noteName.textContent = mode === "note" ? info.note : jianpu;
+    elements.noteAlias.textContent = mode === "both"
+      ? info.note + " · " + getKeyLabel()
+      : (mode === "note" ? jianpu + " · " + getKeyLabel() : getKeyLabel());
     elements.frequencyValue.textContent = info.frequency.toFixed(1);
     elements.tunerNeedle.style.left = (Math.max(-50, Math.min(50, cents)) + 50) + "%";
     elements.centsValue.textContent = cents === 0 ? "音准准确" : ((cents > 0 ? "+" : "") + cents + " 音分");
@@ -819,6 +862,9 @@
 
   function resetPitchReadout() {
     elements.noteName.textContent = "--";
+    elements.noteAlias.textContent = getNotationMode() === "note"
+      ? "字母音名 · " + getKeyLabel()
+      : "简谱数字 · " + getKeyLabel();
     elements.frequencyValue.textContent = "--";
     elements.tunerNeedle.style.left = "50%";
     elements.centsValue.textContent = state.mode === "idle" ? "等待稳定声音" : "没有检测到稳定音高";
@@ -890,8 +936,8 @@
     var context = canvas.context;
     var width = canvas.width;
     var height = canvas.height;
-    var left = 52;
-    var right = 52;
+    var left = getNotationMode() === "both" ? 76 : 58;
+    var right = left;
     var top = 28;
     var bottom = 34;
     var plotWidth = Math.max(1, width - left - right);
@@ -918,22 +964,25 @@
       var noteName = noteNameFromMidi(midi);
       var isC = midi % 12 === 0;
       var isNatural = noteName.indexOf("#") === -1;
+      var jianpu = practiceEngine.midiToJianpu(midi, getTonicMidi());
+      var showPitchLabel = getNotationMode() === "note" ? isNatural : (jianpu && !jianpu.accidental);
+      var isReferenceLine = getNotationMode() === "note" ? isC : (jianpu && jianpu.degree === 1 && !jianpu.accidental);
 
-      context.strokeStyle = isC ? "rgba(163, 195, 219, 0.26)" : "rgba(145, 176, 201, 0.095)";
-      context.lineWidth = isC ? 1.1 : 0.7;
+      context.strokeStyle = isReferenceLine ? "rgba(163, 195, 219, 0.26)" : "rgba(145, 176, 201, 0.095)";
+      context.lineWidth = isReferenceLine ? 1.1 : 0.7;
       context.beginPath();
       context.moveTo(left, y);
       context.lineTo(width - right, y);
       context.stroke();
 
-      if (isNatural) {
-        context.fillStyle = isC ? "#b9cfdd" : "#6f899d";
-        context.font = (isC ? "600 " : "400 ") + "10px Segoe UI, sans-serif";
+      if (showPitchLabel) {
+        context.fillStyle = isReferenceLine ? "#b9cfdd" : "#6f899d";
+        context.font = (isReferenceLine ? "600 " : "400 ") + "10px Segoe UI, sans-serif";
         context.textBaseline = "middle";
         context.textAlign = "right";
-        context.fillText(noteName, left - 9, y);
+        context.fillText(formatPitchLabel(midi, noteName, getSelectedSong()), left - 9, y);
         context.textAlign = "left";
-        context.fillText(noteName, width - right + 9, y);
+        context.fillText(formatPitchLabel(midi, noteName, getSelectedSong()), width - right + 9, y);
       }
     }
 
@@ -1032,17 +1081,20 @@
       return;
     }
 
-    var rows = ["time_seconds,frequency_hz,note,midi,cents,confidence,target_character,target_note,target_cents"];
+    var song = getSelectedSong();
+    var rows = ["time_seconds,frequency_hz,note,jianpu,midi,cents,confidence,target_character,target_note,target_jianpu,target_cents"];
     state.history.forEach(function (point) {
       rows.push([
         point.time.toFixed(3),
         point.frequency.toFixed(3),
         point.note,
+        formatPitchLabel(point.midi, point.note, song, "jianpu"),
         point.midi,
         point.cents.toFixed(2),
         point.confidence.toFixed(3),
         point.targetCharacter || "",
         point.targetNote || "",
+        Number.isFinite(point.targetMidi) ? formatPitchLabel(point.targetMidi, point.targetNote, song, "jianpu") : "",
         Number.isFinite(point.targetCents) ? point.targetCents.toFixed(2) : ""
       ].join(","));
     });
@@ -1106,6 +1158,15 @@
   elements.clearButton.addEventListener("click", clearHistory);
   elements.exportButton.addEventListener("click", exportCsv);
   elements.timeWindowSelect.addEventListener("change", drawPitchTimeline);
+  elements.notationSelect.addEventListener("change", function () {
+    state.renderedLyricLine = null;
+    elements.notationKey.textContent = getKeyLabel();
+    if (state.currentPitch) { updatePitchReadout(state.currentPitch); }
+    else { resetPitchReadout(); }
+    renderPracticeFrame(getPracticeTime(), true);
+    drawPitchTimeline();
+    setStatus("音高标注已切换为：" + elements.notationSelect.options[elements.notationSelect.selectedIndex].text, "idle");
+  });
   elements.concertAInput.addEventListener("change", function () {
     elements.concertAInput.value = String(getConcertA());
     drawPitchTimeline();
@@ -1198,6 +1259,7 @@
     detectPitch: detectPitch,
     frequencyToPitchInfo: frequencyToPitchInfo,
     noteNameFromMidi: noteNameFromMidi,
+    formatPitchLabel: formatPitchLabel,
     practiceEngine: practiceEngine
   };
 

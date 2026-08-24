@@ -31,6 +31,54 @@
     return (Number(match[3]) + 1) * 12 + value;
   }
 
+  function resolveTonicMidi(song) {
+    if (song && Number.isFinite(Number(song.tonicMidi))) {
+      return Math.round(Number(song.tonicMidi));
+    }
+    if (song) {
+      var parsed = noteToMidi(song.tonic || song.keyNote);
+      if (Number.isFinite(parsed)) {
+        return parsed;
+      }
+    }
+    return 60;
+  }
+
+  function midiToJianpu(midi, tonicMidi) {
+    var roundedMidi = Math.round(Number(midi));
+    var tonic = Number.isFinite(Number(tonicMidi)) ? Math.round(Number(tonicMidi)) : 60;
+    if (!Number.isFinite(roundedMidi)) {
+      return null;
+    }
+
+    var relative = roundedMidi - tonic;
+    var octave = Math.floor(relative / 12);
+    var pitchClass = ((relative % 12) + 12) % 12;
+    var labels = [
+      ["1", ""], ["1", "#"], ["2", ""], ["2", "#"],
+      ["3", ""], ["4", ""], ["4", "#"], ["5", ""],
+      ["5", "#"], ["6", ""], ["6", "#"], ["7", ""]
+    ];
+    var label = labels[pitchClass];
+    var mark = octave > 0 ? "\u0307" : "\u0323";
+    var degreeWithOctave = label[0] + (octave === 0 ? "" : mark.repeat(Math.abs(octave)));
+    return {
+      accidental: label[1],
+      degree: Number(label[0]),
+      octave: octave,
+      text: label[1] + degreeWithOctave
+    };
+  }
+
+  function formatPitch(midi, note, tonicMidi, mode) {
+    var scientific = note || pitchEngine.noteNameFromMidi(Math.round(Number(midi)));
+    var jianpu = midiToJianpu(midi, tonicMidi);
+    var numeric = jianpu ? jianpu.text : "--";
+    if (mode === "note") { return scientific; }
+    if (mode === "both") { return numeric + " · " + scientific; }
+    return numeric;
+  }
+
   function normalizeSong(rawSong) {
     if (!rawSong || typeof rawSong !== "object") {
       throw new Error("标注文件必须是 JSON 对象");
@@ -72,6 +120,7 @@
     var requestedDuration = Number(rawSong.duration);
     var duration = Number.isFinite(requestedDuration) ? Math.max(requestedDuration, latestEnd) : latestEnd + 0.5;
     var id = String(rawSong.id || title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, "-")).replace(/^-+|-+$/g, "");
+    var tonicMidi = resolveTonicMidi(rawSong);
 
     return {
       id: id || "imported-song",
@@ -80,6 +129,8 @@
       description: String(rawSong.description || "用户导入的逐字音高标注"),
       duration: duration,
       source: "user-import",
+      tonicMidi: tonicMidi,
+      keyLabel: String(rawSong.keyLabel || ("1=" + pitchEngine.noteNameFromMidi(tonicMidi).replace(/-?\d+$/, ""))),
       syllables: syllables
     };
   }
@@ -138,10 +189,13 @@
   }
 
   return {
+    formatPitch: formatPitch,
     findActiveSyllable: findActiveSyllable,
+    midiToJianpu: midiToJianpu,
     normalizeSong: normalizeSong,
     noteToMidi: noteToMidi,
     prepareSong: prepareSong,
+    resolveTonicMidi: resolveTonicMidi,
     scoreSyllable: scoreSyllable,
     scoreTier: scoreTier,
     targetCents: targetCents
