@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#08111f" />
-    <title>音准轨迹仪 | HHC Music</title>
+    <title>逐字音准练唱 | HHC Music</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -14,7 +14,7 @@
           <div class="brand-mark" aria-hidden="true">♪</div>
           <div>
             <p class="eyebrow">HHC MUSIC LAB</p>
-            <h1>音准轨迹仪</h1>
+            <h1>逐字音准练唱</h1>
           </div>
         </div>
         <div class="status-pill" id="statusPill" data-state="idle">
@@ -24,12 +24,105 @@
       </header>
 
       <main>
+        <section class="practice-card" aria-label="逐字练唱模式">
+          <div class="practice-toolbar">
+            <div>
+              <p class="eyebrow">KARAOKE PRACTICE</p>
+              <h2>每一个字，都对准它自己的音高</h2>
+            </div>
+            <div class="practice-actions">
+              <label class="compact-field song-field">
+                切换歌曲
+                <select id="songSelect" aria-label="切换歌曲"></select>
+              </label>
+              <button class="button secondary" id="previewSongButton" type="button">预览轨道</button>
+              <button class="button primary practice-start" id="startPracticeButton" type="button">
+                <span aria-hidden="true">●</span>3 秒后开始练唱
+              </button>
+              <button class="button secondary" id="stopPracticeButton" type="button" disabled>停止练唱</button>
+            </div>
+          </div>
+
+          <div class="song-overview">
+            <div class="song-details">
+              <div class="song-cover" aria-hidden="true">♫</div>
+              <div class="song-copy">
+                <div class="song-title-row">
+                  <h3 id="practiceSongTitle">--</h3>
+                  <span class="availability-badge" id="songAvailability">读取中</span>
+                </div>
+                <p id="practiceSongArtist">--</p>
+                <small id="practiceSongDescription">正在加载歌曲资料</small>
+              </div>
+              <div class="song-imports">
+                <label class="mini-file-picker" for="practiceAudioInput">
+                  <strong>＋ 导入伴奏/原曲</strong>
+                  <small id="practiceAudioName">未选择音频</small>
+                  <input id="practiceAudioInput" type="file" accept="audio/*" />
+                </label>
+                <label class="mini-file-picker" for="songChartInput">
+                  <strong>＋ 导入逐字标注 JSON</strong>
+                  <small id="songChartName">用于《泪桥》等歌曲</small>
+                  <input id="songChartInput" type="file" accept="application/json,.json" />
+                </label>
+                <audio id="practiceAudioPlayer" controls hidden></audio>
+              </div>
+            </div>
+
+            <div class="practice-scoreboard">
+              <div>
+                <span>综合音准</span>
+                <strong id="overallScore">--</strong>
+              </div>
+              <div>
+                <span>当前字</span>
+                <strong id="activeCharacter">--</strong>
+              </div>
+              <div>
+                <span>目标音高</span>
+                <strong id="targetNote">--</strong>
+              </div>
+              <div>
+                <span>演唱偏差</span>
+                <strong id="targetCents">--</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="karaoke-stage">
+            <canvas id="karaokeCanvas" aria-label="逐字目标音高和演唱轨迹"></canvas>
+            <div class="stage-topline">
+              <span id="practiceTime">0:00.0</span>
+              <span id="practiceProgressText">等待开始</span>
+            </div>
+            <div class="countdown-overlay" id="countdownOverlay" hidden>
+              <strong id="countdownValue">3</strong>
+              <span>准备好，吸气</span>
+            </div>
+          </div>
+
+          <div class="lyric-focus">
+            <p class="eyebrow">WORD BY WORD</p>
+            <div class="lyric-line" id="lyricLine" aria-live="polite">选择歌曲后开始练唱</div>
+            <div class="syllable-strip" id="syllableStrip" aria-label="逐字音高与得分"></div>
+          </div>
+
+          <div class="practice-footer">
+            <div class="practice-legend">
+              <span><i class="legend-dot accurate"></i>85–100 准确</span>
+              <span><i class="legend-dot near"></i>65–84 接近</span>
+              <span><i class="legend-dot off"></i>0–64 需练习</span>
+            </div>
+            <p>商业歌曲不会随代码附带歌词或音频；请导入你合法拥有的文件。建议佩戴耳机，避免伴奏进入麦克风。</p>
+          </div>
+        </section>
+
         <section class="control-grid" aria-label="音频控制">
           <article class="control-card input-card">
             <div class="section-heading">
               <div>
                 <p class="eyebrow">INPUT</p>
-                <h2>声音输入</h2>
+                <h2>自由检测与音频分析</h2>
               </div>
               <span class="step-badge">01</span>
             </div>
@@ -156,6 +249,8 @@
     </div>
 
     <script src="pitch-engine.js"></script>
+    <script src="practice-engine.js"></script>
+    <script src="song-library.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

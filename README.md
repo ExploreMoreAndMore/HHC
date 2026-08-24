@@ -8,7 +8,7 @@ HHC 是用于保存个人软件、实验项目与相关文档的代码仓库。
 
 音乐与声音相关的软件项目。
 
-- [音准轨迹仪](Music/README.md)：使用麦克风或音频文件检测音高，并绘制时间—音高轨迹。
+- [逐字音准练唱](Music/README.md)：逐字显示歌曲目标音高、3 秒倒计时练唱并分别评分，同时保留自由音高检测。
 
 ## 2. 仓库结构
 
@@ -19,7 +19,11 @@ HHC 是用于保存个人软件、实验项目与相关文档的代码仓库。
     └─ Music/
        ├─ index.html
        ├─ styles.css
+       ├─ pitch-engine.js
+       ├─ practice-engine.js
+       ├─ song-library.js
        ├─ app.js
+       ├─ song-chart-template.json
        ├─ start.bat
        ├─ start.ps1
        └─ README.md
