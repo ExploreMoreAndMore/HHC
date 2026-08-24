@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08111f" />
+    <title>音准轨迹仪 | HHC Music</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">♪</div>
+          <div>
+            <p class="eyebrow">HHC MUSIC LAB</p>
+            <h1>音准轨迹仪</h1>
+          </div>
+        </div>
+        <div class="status-pill" id="statusPill" data-state="idle">
+          <span class="status-dot"></span>
+          <span id="statusText">准备就绪</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="control-grid" aria-label="音频控制">
+          <article class="control-card input-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">INPUT</p>
+                <h2>声音输入</h2>
+              </div>
+              <span class="step-badge">01</span>
+            </div>
+
+            <div class="button-row">
+              <button class="button primary" id="startMicButton" type="button">
+                <span aria-hidden="true">●</span>
+                开始麦克风检测
+              </button>
+              <button class="button secondary" id="stopButton" type="button" disabled>停止</button>
+            </div>
+
+            <div class="divider"><span>或者</span></div>
+
+            <label class="file-picker" for="audioFileInput">
+              <span class="file-icon" aria-hidden="true">↥</span>
+              <span>
+                <strong>导入音频文件</strong>
+                <small id="fileName">支持常见的 WAV、MP3、M4A、OGG 格式</small>
+              </span>
+              <input id="audioFileInput" type="file" accept="audio/*" />
+            </label>
+
+            <audio id="audioPlayer" controls hidden></audio>
+            <p class="privacy-note">音频只在本机浏览器中处理，不会上传。</p>
+          </article>
+
+          <article class="control-card current-pitch-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">LIVE PITCH</p>
+                <h2>当前音高</h2>
+              </div>
+              <span class="step-badge">02</span>
+            </div>
+
+            <div class="pitch-readout">
+              <div class="note-name" id="noteName">--</div>
+              <div class="frequency"><span id="frequencyValue">--</span> Hz</div>
+            </div>
+
+            <div class="tuner" aria-label="音分偏差">
+              <div class="tuner-scale">
+                <span>-50</span><span>-25</span><span>0</span><span>+25</span><span>+50</span>
+              </div>
+              <div class="tuner-track">
+                <div class="tuner-center"></div>
+                <div class="tuner-needle" id="tunerNeedle"></div>
+              </div>
+              <p id="centsValue">等待稳定声音</p>
+            </div>
+
+            <div class="confidence-row">
+              <span>检测可信度</span>
+              <div class="confidence-track"><div id="confidenceFill"></div></div>
+              <strong id="confidenceValue">0%</strong>
+            </div>
+          </article>
+        </section>
+
+        <section class="visualizer-card" aria-label="音高可视化">
+          <div class="visualizer-toolbar">
+            <div>
+              <p class="eyebrow">PITCH TIMELINE</p>
+              <h2>时间 × 音高轨迹</h2>
+            </div>
+            <div class="toolbar-actions">
+              <label class="compact-field">
+                显示范围
+                <select id="timeWindowSelect">
+                  <option value="15">15 秒</option>
+                  <option value="30" selected>30 秒</option>
+                  <option value="60">60 秒</option>
+                  <option value="120">2 分钟</option>
+                </select>
+              </label>
+              <label class="compact-field">
+                A4 校准
+                <input id="concertAInput" type="number" min="430" max="450" value="440" />
+              </label>
+              <button class="button ghost" id="clearButton" type="button">清空轨迹</button>
+              <button class="button ghost" id="exportButton" type="button" disabled>导出 CSV</button>
+            </div>
+          </div>
+
+          <div class="waveform-wrap">
+            <canvas id="waveformCanvas" aria-label="实时波形"></canvas>
+            <span class="canvas-label">实时波形</span>
+          </div>
+
+          <div class="pitch-canvas-wrap">
+            <canvas id="pitchCanvas" aria-label="音高随时间变化图"></canvas>
+            <div class="empty-state" id="emptyState">
+              <span class="empty-icon" aria-hidden="true">∿</span>
+              <strong>还没有音高数据</strong>
+              <small>开始麦克风检测，或播放导入的音频</small>
+            </div>
+          </div>
+
+          <div class="legend">
+            <span><i class="legend-dot accurate"></i>接近标准音高</span>
+            <span><i class="legend-dot near"></i>轻微偏差</span>
+            <span><i class="legend-dot off"></i>明显偏差</span>
+          </div>
+        </section>
+
+        <section class="tips-card">
+          <div>
+            <p class="eyebrow">TIPS</p>
+            <h2>获得更稳定的检测</h2>
+          </div>
+          <ul>
+            <li>尽量在安静环境中使用，并让麦克风距离嘴部约 15–30 厘米。</li>
+            <li>持续发一个稳定元音，例如“啊”，比带辅音的歌词更容易检测。</li>
+            <li>耳机可以减少扬声器声音重新进入麦克风造成的干扰。</li>
+          </ul>
+        </section>
+      </main>
+
+      <footer>
+        <span>HHC Music · 本地优先的音准练习工具</span>
+        <span>检测结果仅供练习参考</span>
+      </footer>
+    </div>
+
+    <script src="pitch-engine.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

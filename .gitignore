@@ -1,0 +1,11 @@
+# Operating system files
+Thumbs.db
+.DS_Store
+
+# Editor settings
+.vscode/
+
+# Temporary and generated files
+*.log
+Music/exports/
+Music/recordings/
